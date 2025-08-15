@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Spartan Data Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+
+  <div class="sidebar">
+    <div class="logo-section">
+      <img src="assets/logo.jpg" alt="Logo" class="logo">
+      <h1 class="title">Spartan Data</h1>
+    </div>
+    <nav class="nav-links">
+      <a href="#"><i class="fas fa-chart-line"></i> Dashboard</a>
+      <a href="report.html"><i class="fas fa-folder-open"></i> Report</a>
+      <a href="#"><i class="fas fa-paper-plane"></i> Submitted</a>
+      <a href="drafts.html"><i class="fas fa-file-alt"></i> Drafts</a>
+      <a href="export.html"><i class="fas fa-download"></i> Export Center</a>
+    </nav>
+  </div>
+
+  <div class="main-container">
+    <div class="top-nav">
+      <div class="profile-dropdown">
+        <img src="assets/profile.jpg" alt="Profile" class="profile-pic" onclick="toggleDropdown()">
+        <div class="dropdown-menu" id="dropdownMenu">
+          <a href="#"><i class="fas fa-user"></i> Profile</a>
+          <a href="#"><i class="fas fa-cog"></i> Settings</a>
+          <a href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <h2>Welcome to Spartan Data Dashboard</h2>
+      <p>Select an option from the left to get started.</p>
+      <p id="userOfficeDisplay" class="user-office"></p>
+
+      <div class="analytics-row">
+        <div class="analytics-card small">
+          <h3>Monthly Reports</h3>
+          <canvas id="lineChart" height="160"></canvas>
+        </div>
+
+        <div class="analytics-card small">
+          <h3>Report Category %</h3>
+          <canvas id="doughnutChart" height="160"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleDropdown() {
+      const menu = document.getElementById('dropdownMenu');
+      menu.classList.toggle('show');
+    }
+
+    window.onclick = function(e) {
+      if (!e.target.matches('.profile-pic')) {
+        const dropdown = document.getElementById('dropdownMenu');
+        if (dropdown.classList.contains('show')) {
+          dropdown.classList.remove('show');
+        }
+      }
+    }
+
+    function logout() {
+      localStorage.clear();
+      window.location.href = "login.html";
+    }
+
+    function loadAnalytics(office) {
+      const ctxLine = document.getElementById('lineChart').getContext('2d');
+      const ctxDoughnut = document.getElementById('doughnutChart').getContext('2d');
+
+      const lineData = {
+        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May'],
+        datasets: [{
+          label: 'Reports',
+          data: [5, 7, 4, 6, 8],
+          borderColor: '#E63946',
+          backgroundColor: 'rgba(230, 57, 70, 0.2)',
+          tension: 0.3,
+          fill: true,
+          pointBackgroundColor: '#E63946'
+        }]
+      };
+
+      new Chart(ctxLine, {
+        type: 'line',
+        data: lineData,
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            y: {
+              beginAtZero: true
+            }
+          }
+        }
+      });
+
+      const doughnutData = {
+        labels: ['Enrollment', 'Graduates', 'Electricity', 'Waste'],
+        datasets: [{
+          data: [25, 30, 20, 25],
+          backgroundColor: ['#E63946', '#F1FAEE', '#A8DADC', '#457B9D']
+        }]
+      };
+
+      new Chart(ctxDoughnut, {
+        type: 'doughnut',
+        data: doughnutData,
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { color: '#333', font: { size: 12 } }
+            }
+          }
+        }
+      });
+    }
+
+    window.onload = function () {
+      const email = localStorage.getItem("userEmail");
+      const office = localStorage.getItem("userOffice");
+      const role = localStorage.getItem("userRole");
+
+      if (!email || !office) {
+        alert("You are not logged in");
+        window.location.href = "login.html";
+      }
+
+      document.getElementById("userOfficeDisplay").innerText = `Office: ${office}`;
+      loadAnalytics(office);
+    };
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Spartan Data Login</title>
+  <link rel="stylesheet" href="login.css">
+</head>
+<body class="login-body">
+  <div class="login-container">
+    <img src="assets/logo.jpg" alt="Logo" class="logo-image" />
+    <h2>Spartan Data Login</h2>
+    <form id="loginForm">
+      <input type="email" id="email" placeholder="Email" required />
+      <input type="password" id="password" placeholder="Password" required />
+
+      <div class="terms-container">
+        <input type="checkbox" id="terms" required />
+        <label for="terms">I agree to the <a href="#">Terms & Conditions</a></label>
+      </div>
+
+      <button type="submit">Login</button>
+      <p id="error-message" class="error-message"></p>
+    </form>
+
+    <div class="extra-links">
+      <a href="forgot_password.html">Forgot Password?</a>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById("loginForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+      const termsAccepted = document.getElementById("terms").checked;
+
+      if (!termsAccepted) {
+        document.getElementById("error-message").innerText = "You must accept the terms and conditions.";
+        return;
+      }
+
+      fetch("login.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: `email=${encodeURIComponent(email)}&password=${encodeURIComponent(password)}`
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === "success") {
+          localStorage.setItem("userEmail", data.email);
+          localStorage.setItem("userOffice", data.office);
+          localStorage.setItem("userRole", data.role);
+
+          // Redirect to admin or user dashboard
+          if (data.role.toLowerCase() === "admin") {
+            window.location.href = "admin_dashboard.html";
+          } else {
+            window.location.href = "index.html";
+          }
+        } else {
+          document.getElementById("error-message").innerText = data.message;
+        }
+      })
+      .catch(err => {
+        console.error(err);
+        document.getElementById("error-message").innerText = "Login failed. Try again.";
+      });
+    });
+  </script>
+</body>
+</html>

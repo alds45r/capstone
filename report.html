@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Spartan Data - Reports</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+  <div class="sidebar">
+    <div class="logo-section">
+      <img src="assets/logo.jpg" alt="Logo" class="logo" />
+      <h1 class="title">Spartan Data</h1>
+    </div>
+    <nav class="nav-links">
+      <a href="index.html"><i class="fas fa-chart-line"></i> Dashboard</a>
+      <a href="report.html"><i class="fas fa-folder-open"></i> Report</a>
+      <a href="#"><i class="fas fa-paper-plane"></i> Submitted</a>
+      <a href="drafts.html"><i class="fas fa-file-alt"></i> Drafts</a>
+      <a href="export.html"><i class="fas fa-download"></i> Export Center</a>
+    </nav>
+  </div>
+
+  <div class="main-container">
+    <div class="top-nav">
+      <div class="profile-dropdown">
+        <img src="assets/profile.jpg" alt="Profile" class="profile-pic" onclick="toggleDropdown()" />
+        <div class="dropdown-menu" id="dropdownMenu">
+          <a href="#">Profile</a>
+          <a href="#">Settings</a>
+          <a href="#" onclick="logout()">Logout</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <h2>Select Report</h2>
+      <select id="reportDropdown" class="report-select" onchange="showTable()">
+        <option value="">-- Choose a report --</option>
+      </select>
+      <div id="tablesContainer"></div>
+    </div>
+  </div>
+
+  <div id="confirmationModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box">
+      <p>Are you sure you want to save this data?</p>
+      <button onclick="confirmSave(true)">Yes</button>
+      <button onclick="confirmSave(false)">Cancel</button>
+    </div>
+  </div>
+
+  <script>
+    const tables = {
+      admissiondata: ["Campus", "Semester", "Academic Year", "Category", "Program", "Male", "Female"],
+      enrollmentdata: ["Campus", "Academic Year", "Semester", "Level", "Program", "Male", "Female"],
+      graduatesdata: ["Campus", "Academic Year", "Semester", "Degree Level", "Subject Area", "Course", "Category", "Male", "Female"],
+      employee: ["Campus", "Date Generated", "Category", "Faculty Rank", "Sex", "Status", "Date Hired"],
+      leaveprivilege: ["Campus", "Leave Type", "Employee Name", "Duration Days", "Equivalent Pay"],
+      libraryvisitor: ["Campus", "Visit Date", "Category", "Sex", "Total Visitors"],
+      pwd: ["Campus", "Year", "PWD Students", "PWD Employees", "Disability Type", "Sex"],
+      waterconsumption: ["Campus", "Date", "Category", "Prev Reading", "Current Reading", "Quantity (m^3)", "Total Amount", "Price/m^3", "Month", "Year", "Remarks"],
+      treatedwastewater: ["Campus", "Date", "Treated Volume", "Reused Volume", "Effluent Volume"],
+      electricityconsumption: ["Campus", "Category", "Month", "Year", "Prev Reading", "Current Reading", "Actual Consumption", "Multiplier", "Total Consumption", "Total Amount", "Price/kWh", "Remarks"],
+      solidwaste: ["Campus", "Month", "Year", "Waste Type", "Quantity", "Remarks"],
+      campuspopulation: ["Campus", "Year", "Students", "IS Students", "Employees", "Canteen", "Construction", "Total"],
+      foodwaste: ["Campus", "Date", "Quantity (kg)", "Remarks"],
+      fuelconsumption: ["Campus", "Date", "Driver", "Vehicle", "Plate No", "Fuel Type", "Description", "Transaction No", "Odometer", "Qty", "Total Amount"],
+      distancetraveled: ["Campus", "Travel Date", "Plate No", "Fuel Type", "Start Mileage", "End Mileage", "Total KM"],
+      budgetexpenditure: ["Campus", "Year", "Particulars", "Category", "Budget Allocation", "Actual Expenditure", "Utilization Rate"],
+      flightaccommodation: ["Campus", "Department", "Year", "Traveler", "Purpose", "From", "To", "Country", "Type", "Rooms", "Nights"]
+    };
+
+    const officeReports = {
+      "Registrar": ["enrollmentdata", "graduatesdata"],
+      "HRMO": ["employee", "leaveprivilege"],
+      "Library": ["libraryvisitor"],
+      "Health Services": ["pwd"],
+      "EMU": ["waterconsumption", "treatedwastewater", "electricityconsumption", "solidwaste"],
+      "RGO": ["campuspopulation", "foodwaste"],
+      "GSO": ["fuelconsumption", "distancetraveled"],
+      "TAO": ["admissiondata"],
+      "Budget Office": ["budgetexpenditure"],
+      "All": ["flightaccommodation"]
+    };
+
+    function toggleDropdown() {
+      document.getElementById('dropdownMenu').classList.toggle('show');
+    }
+
+    function logout() {
+      localStorage.clear();
+      window.location.href = "login.html";
+    }
+
+    window.onload = function () {
+      const userOffice = localStorage.getItem("userOffice");
+      const dropdown = document.getElementById("reportDropdown");
+      const reports = officeReports[userOffice] || [];
+
+      reports.forEach(table => {
+        const option = document.createElement("option");
+        option.value = table;
+        option.textContent = table.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        dropdown.appendChild(option);
+      });
+    };
+
+    function showTable() {
+      const container = document.getElementById("tablesContainer");
+      const selected = document.getElementById("reportDropdown").value;
+      container.innerHTML = "";
+
+      if (!selected || !tables[selected]) return;
+
+      const tableHTML = `
+        <div class="report-table">
+          <h3>${selected.replace(/([a-z])([A-Z])/g, '$1 $2')}</h3>
+          <button class="add-row-btn btn" onclick="addRow('${selected}')">+ Add Row</button>
+          <div class="table-wrapper">
+            <table id="${selected}-table" class="styled-table">
+              <thead>
+                <tr>
+                  ${tables[selected].map(col => `<th>${col}</th>`).join('')}
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <button class="submit-btn btn">Submit</button>
+        </div>
+      `;
+      container.innerHTML = tableHTML;
+    }
+
+    function addRow(tableId) {
+  const tbody = document.querySelector(`#${tableId}-table tbody`);
+  const columns = tables[tableId];
+  const row = document.createElement("tr");
+
+  columns.forEach((col, colIndex) => {
+    const cell = document.createElement("td");
+
+    // Detect if column is date or contains "date", "month", or "year"
+    const lowerCol = col.toLowerCase();
+    const isDateField = lowerCol.includes("date") || lowerCol === "month" || lowerCol === "year";
+
+    if (isDateField && col.toLowerCase() !== "remarks") {
+      const input = document.createElement("input");
+      input.type = "date";
+      input.className = "date-input";
+      cell.appendChild(input);
+    } else {
+      cell.contentEditable = "true";
+    }
+
+    row.appendChild(cell);
+  });
+
+  const actionCell = document.createElement("td");
+  const deleteBtn = document.createElement("button");
+  deleteBtn.innerText = "Delete";
+  deleteBtn.className = "delete-row-btn btn";
+  deleteBtn.onclick = () => row.remove();
+  actionCell.appendChild(deleteBtn);
+
+  row.appendChild(actionCell);
+  tbody.appendChild(row);
+}
+
+    let pendingSave = null;
+
+    document.addEventListener("click", function (e) {
+      if (e.target.classList.contains("submit-btn")) {
+        const report = document.getElementById("reportDropdown").value;
+        if (!report) return;
+        pendingSave = report;
+        document.getElementById("confirmationModal").style.display = "flex";
+      }
+    });
+
+    function confirmSave(confirmed) {
+      document.getElementById("confirmationModal").style.display = "none";
+      if (!confirmed || !pendingSave) return;
+
+      const report = pendingSave;
+      const table = document.querySelector(`#${report}-table`);
+      const rows = table.querySelectorAll("tbody tr");
+      const data = [];
+
+      rows.forEach((row) => {
+        const rowData = [];
+        row.querySelectorAll("td").forEach((cell, index) => {
+  if (index < tables[report].length) {
+    const input = cell.querySelector("input[type='date']");
+    if (input) {
+      rowData.push(input.value);
+    } else {
+      rowData.push(cell.innerText.trim());
+    }
+  }
+});
+
+        if (rowData.length > 0) {
+          data.push(rowData);
+        }
+      });
+
+      const submitted_by = localStorage.getItem("userEmail") || "unknown@system.com";
+      const endpoint = report === "foodwaste" ? "save_foodwaste.php" :
+                       report === "campuspopulation" ? "save_campuspopulation.php" : null;
+      if (!endpoint) {
+        alert("Save not implemented for this report.");
+        return;
+      }
+
+      fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ data, submitted_by }),
+      })
+        .then((res) => res.text())
+        .then((text) => {
+          try {
+            const res = JSON.parse(text);
+            if (res.status === "success") {
+              alert(res.message || "Saved successfully!");
+              table.querySelector("tbody").innerHTML = "";
+            } else {
+              alert("Save failed: " + (res.message || "Unknown error"));
+            }
+          } catch (e) {
+            console.error("Invalid JSON:", text);
+            alert("Save failed: Invalid response from server.");
+          }
+        })
+        .catch((err) => {
+          console.error("Save failed:", err);
+          alert("Error saving data.");
+        });
+
+      pendingSave = null;
+    }
+  </script>
+</body>
+</html>

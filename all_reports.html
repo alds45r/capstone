@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>All Reports - Spartan Data</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #f8f8f8;
+    }
+
+    .dashboard-container {
+      display: flex;
+      height: 100vh;
+    }
+
+    .sidebar {
+      width: 250px;
+      background-color: #b30000;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      padding-top: 20px;
+    }
+
+    .logo-section {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .logo {
+      width: 80px;
+      border-radius: 50%;
+    }
+
+    .nav-links a {
+      display: block;
+      color: white;
+      padding: 12px 20px;
+      text-decoration: none;
+      transition: background-color 0.2s;
+    }
+
+    .nav-links a.active, .nav-links a:hover {
+      background-color: #800000;
+    }
+
+    .main-content {
+      flex: 1;
+      padding: 30px;
+      overflow-y: auto;
+    }
+
+    .header h1 {
+      margin-bottom: 5px;
+      color: #b30000;
+    }
+
+    .report-select {
+      padding: 8px;
+      font-size: 16px;
+      margin-bottom: 20px;
+    }
+
+    .report-card {
+      background: #fff3f3;
+      border-left: 5px solid #b30000;
+      padding: 15px;
+      margin: 20px 0 5px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 18px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+      transition: background 0.2s;
+    }
+
+    .report-card:hover {
+      background: #ffe5e5;
+    }
+
+    .submitted-info {
+      font-size: 14px;
+      color: #555;
+      margin-bottom: 10px;
+    }
+
+    .table-container {
+      animation: fadeIn 0.3s ease-in;
+      display: none;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .styled-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.95rem;
+      background-color: white;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    .styled-table thead tr {
+      background-color: #b30000;
+      color: white;
+    }
+
+    .styled-table th, .styled-table td {
+      padding: 12px 15px;
+      border: 1px solid #ddd;
+    }
+
+    .styled-table tbody tr:nth-child(even) {
+      background-color: #f9f9f9;
+    }
+
+    .styled-table tbody tr:hover {
+      background-color: #f1f1f1;
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard-container">
+    <aside class="sidebar">
+      <div class="logo-section">
+        <img src="assets/logo.jpg" alt="Spartan Logo" class="logo" />
+        <h2>Admin Panel</h2>
+      </div>
+      <nav class="nav-links">
+        <a href="admin_dashboard.html"><i class="fas fa-home"></i> Dashboard</a>
+        <a href="manage_users.html"><i class="fas fa-users-cog"></i> Manage Users</a>
+        <a href="report_access.html"><i class="fas fa-lock"></i> Report Access</a>
+        <a href="all_reports.html" class="active"><i class="fas fa-file-alt"></i> All Reports</a>
+        <a href="analytics.html"><i class="fas fa-chart-line"></i> Analytics</a>
+        <a href="activity_log.html"><i class="fas fa-list"></i> Activity Log</a>
+        <a href="logout.html" class="logout-link"><i class="fas fa-sign-out-alt"></i> Logout</a>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="header">
+        <h1>All Reports</h1>
+        <p>View all submitted reports from all offices.</p>
+      </header>
+
+      <section>
+        <label for="reportDropdown"><strong>Select Report:</strong></label>
+        <select id="reportDropdown" class="report-select">
+          <option value="">-- Choose Report Table --</option>
+          <option value="campuspopulation">Campus Population</option>
+          <option value="foodwaste">Food Waste</option>
+          <option value="admissiondata">Admission Data</option>
+          <option value="employee">Employee</option>
+        </select>
+
+        <div id="reportCardContainer"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const dropdown = document.getElementById("reportDropdown");
+      const reportCardContainer = document.getElementById("reportCardContainer");
+
+      dropdown.addEventListener("change", async () => {
+        const selected = dropdown.value;
+        reportCardContainer.innerHTML = "";
+
+        if (!selected) return;
+
+        try {
+          const response = await fetch(`fetch_report_data.php?table=${selected}`);
+          const result = await response.json();
+
+          if (result.success && result.data.length > 0) {
+            const grouped = {};
+
+            result.data.forEach(row => {
+              const batchId = row.batch_id || "Unknown";
+              if (!grouped[batchId]) grouped[batchId] = [];
+              grouped[batchId].push(row);
+            });
+
+            Object.entries(grouped).forEach(([batchId, batchRows]) => {
+              const submittedBy = batchRows[0].submitted_by || "Unknown";
+              const submittedAt = batchRows[0].submitted_at || "Unknown";
+
+              const card = document.createElement("div");
+              card.className = "report-card";
+              card.textContent = `${selected.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase())} Report`;
+
+              const info = document.createElement("div");
+              info.className = "submitted-info";
+              info.innerHTML = `<em>Submitted by: ${submittedBy} <br> Submitted at: ${submittedAt}</em>`;
+
+              const tableWrapper = document.createElement("div");
+              tableWrapper.className = "table-container";
+
+              const table = document.createElement("table");
+              table.className = "styled-table";
+
+              const columns = Object.keys(batchRows[0]).filter(
+                col => !["id", "submitted_by", "submitted_at", "batch_id"].includes(col)
+              );
+
+              const headerRow = document.createElement("tr");
+              columns.forEach(col => {
+                const th = document.createElement("th");
+                th.textContent = col.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+                headerRow.appendChild(th);
+              });
+              table.appendChild(headerRow);
+
+              batchRows.forEach(row => {
+                const tr = document.createElement("tr");
+                columns.forEach(col => {
+                  const td = document.createElement("td");
+                  td.textContent = row[col];
+                  tr.appendChild(td);
+                });
+                table.appendChild(tr);
+              });
+
+              tableWrapper.appendChild(table);
+
+              card.addEventListener("click", () => {
+                tableWrapper.style.display = tableWrapper.style.display === "none" ? "block" : "none";
+              });
+
+              reportCardContainer.appendChild(card);
+              reportCardContainer.appendChild(info);
+              reportCardContainer.appendChild(tableWrapper);
+            });
+          } else {
+            reportCardContainer.innerHTML = `<div class="report-card">No data found for ${selected}</div>`;
+          }
+        } catch (error) {
+          console.error(error);
+          alert("Failed to load report data.");
+        }
+      });
+    });
+  </script>
+</body>
+</html>
